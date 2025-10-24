@@ -14,6 +14,7 @@ type SwitchProps = {
   style?: object;
   duration?: number;
   trackColors?: { on: string; off: string };
+  disabled?: boolean;
 };
 
 const Switch: React.FC<SwitchProps> = ({
@@ -22,6 +23,7 @@ const Switch: React.FC<SwitchProps> = ({
   style,
   duration = 400,
   trackColors = { on: '#82cab2', off: '#fa7f7c' },
+  disabled,
 }) => {
   const height = useSharedValue(0);
   const width = useSharedValue(0);
@@ -59,13 +61,14 @@ const Switch: React.FC<SwitchProps> = ({
   });
 
   return (
-    <Pressable onPress={() => onChange(!value)}>
+    <Pressable onPress={() => onChange(!value)} disabled={disabled}>
       <Animated.View
         onLayout={(e: any) => {
           height.value = e.nativeEvent.layout.height;
           width.value = e.nativeEvent.layout.width;
         }}
         style={[styles.track, style, trackAnimatedStyle]}
+         
       >
         <Animated.View style={[styles.thumb, thumbAnimatedStyle]} />
       </Animated.View>
@@ -76,7 +79,7 @@ const Switch: React.FC<SwitchProps> = ({
 const styles = StyleSheet.create({
   track: {
     alignItems: 'flex-start',
-    width: 100,
+    width: 80,
     height: 40,
     padding: 5,
   },

@@ -10,6 +10,7 @@ import Text from './Text';
 import Calendar from './icons/Calendar';
 import UserCheck from './icons/UserCheck';
 import Historical from './icons/Historical';
+import { ManagementContext } from '@/context/ManagementContext';
 
 const tabs = [
   {
@@ -30,14 +31,15 @@ const tabs = [
 ];
 
 export default function TabMenu() {
-  const [activeTab, setActiveTab] = useState('reservations');
   const [containerWidth, setContainerWidth] = useState(0);
   const translateX = useSharedValue(0);
+  const { activeTab, setActiveTab } = React.useContext(ManagementContext)!;
 
-  const TAB_WIDTH = containerWidth / tabs.length;
+  const PADDING_HORIZONTAL = 4;
+  const TAB_WIDTH = (containerWidth - PADDING_HORIZONTAL * 2) / tabs.length;
 
   const handlePress = (index: number, key: string) => {
-    setActiveTab(key);
+    setActiveTab(key as 'reservations' | 'assigned' | 'historical');
     translateX.value = withTiming(index * TAB_WIDTH, {
       duration: 400,
       easing: Easing.out(Easing.exp),
@@ -105,16 +107,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     width: '100%',
-    height: 48,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
     alignItems: 'center',
     display: 'flex',
   },
   tab: {
     justifyContent: 'center',
     alignItems: 'center',
-    height: 40,
     flexDirection: 'row',
     gap: 4,
+    flex: 1,
+    height: 40,
     zIndex: 1,
   },
   label: {
@@ -128,7 +132,10 @@ const styles = StyleSheet.create({
   },
   indicator: {
     position: 'absolute',
-    height: '100%',
+    // same as paddingVertical
+    top: 4,
+    bottom: 4,
+    left: 4,
     backgroundColor: '#e53935',
     borderRadius: 23,
   },

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
+  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -25,7 +26,9 @@ import BouncyCheckbox from 'react-native-bouncy-checkbox/build/dist/BouncyCheckb
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
-import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import auth from '@react-native-firebase/auth';
+import ForgotPasswordModal from '@/components/ForgotPasswordModal';
 
 const validationSchema = Yup.object().shape({
   email: Yup.string()
@@ -39,7 +42,8 @@ const validationSchema = Yup.object().shape({
 function LoginScreen() {
   const [isPressed, setIsPressed] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const navigation = useNavigation();
+  const [forgotModalVisible, setForgotModalVisible] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
@@ -69,9 +73,23 @@ function LoginScreen() {
           <Formik
             initialValues={{ email: '', password: '', remember: false }}
             validationSchema={validationSchema}
-            onSubmit={values => {
-              console.log('Formulario enviado:', values);
-              navigation.navigate('services' as never);
+            onSubmit={async values => {
+              try {
+                setIsLoading(true);
+                await auth().signInWithEmailAndPassword(
+                  values.email,
+                  values.password,
+                );
+
+                await AsyncStorage.setItem(
+                  'rememberUser',
+                  values.remember ? 'true' : 'false',
+                );
+              } catch (error: any) {
+                Alert.alert('Error', error.message);
+              } finally {
+                setIsLoading(false);
+              }
             }}
           >
             {({
@@ -172,6 +190,7 @@ function LoginScreen() {
                     )}
                   </View>
 
+                  {/* CHECKBOX */}
                   <View style={styles.checkboxContainer}>
                     <BouncyCheckbox
                       size={24}
@@ -180,7 +199,7 @@ function LoginScreen() {
                       iconStyle={{ borderColor: '#EAEAEA' }}
                       innerIconStyle={{
                         borderWidth: 1,
-                        borderColor: '#EAEAEA',
+                        borderColor: '#827e7eff',
                       }}
                       textStyle={{ fontFamily: 'Poppins-Regular' }}
                       isChecked={values.remember}
@@ -192,6 +211,7 @@ function LoginScreen() {
                   </View>
                 </View>
 
+                {/* BUTTON */}
                 <TouchableOpacity
                   style={styles.buttonTouchable}
                   onPress={() => handleSubmit()}
@@ -209,6 +229,7 @@ function LoginScreen() {
             underlayColor="transparent"
             onShowUnderlay={() => setIsPressed(true)}
             onHideUnderlay={() => setIsPressed(false)}
+            onPress={() => setForgotModalVisible(true)}
           >
             <Text
               style={[
@@ -219,8 +240,41 @@ function LoginScreen() {
               ¿Olvidaste tu contraseña?
             </Text>
           </TouchableHighlight>
+
+          <ForgotPasswordModal
+            visible={forgotModalVisible}
+            onClose={() => setForgotModalVisible(false)}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {isLoading && (
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.3)',
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <View
+            style={{
+              width: 100,
+              height: 100,
+              backgroundColor: 'white',
+              borderRadius: 12,
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
+          >
+            <Text>Cargando...</Text>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
